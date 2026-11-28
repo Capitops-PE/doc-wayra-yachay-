@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/img/upc-logo.png" alt="Logo UPC" width="140">
+<img src="upc-logo.png" alt="Logo UPC" width="140">
 
 # UNIVERSIDAD PERUANA DE CIENCIAS APLICADAS
 

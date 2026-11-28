@@ -18,7 +18,6 @@
 |---|---|
 | **Organización** | Capitops-PE |
 | **Eje temático** | A · Educación |
-| **Mentor / Docente** | `[completar]` |
 | **Fecha** | Noviembre 2026 |
 
 </div>

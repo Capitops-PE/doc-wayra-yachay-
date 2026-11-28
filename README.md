@@ -1,294 +1,494 @@
-# Radio-Clase IA — Backend
+<div align="center">
 
-Backend de **Radio-Clase IA**, una herramienta para docentes rurales de Educación Inicial (aulas multiedad de **3, 4 y 5 años**). El docente elige un tema de matemática y las edades de su aula; el sistema genera un **pack** listo para usar sin smartphones:
+<img src="assets/img/upc-logo.png" alt="Logo UPC" width="140">
 
-- 🔊 **Audio** de la radio-clase (voz de profesora, con pausas reales y frases en quechua opcionales).
-- 📄 **Cuadernillo PDF** imprimible con imágenes para colorear y ejercicios diferenciados por edad.
-- 📝 **Guion** de la radio-clase.
-- 🖼️ **Imágenes** por edad.
+# UNIVERSIDAD PERUANA DE CIENCIAS APLICADAS
 
-Todo se basa en el **Programa Curricular de Educación Inicial** del Ministerio de Educación del Perú (área de Matemática, Ciclo II).
+**Facultad de Ingeniería**
+**Build with Gemini · Ingeniería UPC**
 
-> Este repositorio contiene solo el **backend** (API REST). El frontend está en un repositorio aparte y consume esta API.
+<br><br>
 
----
+# WAYRA YACHAY
+### Radio-Clase IA: material de Matemática inicial para docentes rurales
 
-## Tabla de contenidos
+<br>
 
-1. [Cómo funciona](#cómo-funciona)
-2. [Tecnologías](#tecnologías)
-3. [Estructura del proyecto](#estructura-del-proyecto)
-4. [Requisitos](#requisitos)
-5. [Puesta en marcha](#puesta-en-marcha)
-6. [Configuración](#configuración)
-7. [API REST](#api-rest)
-8. [Ciclo de vida de un pack](#ciclo-de-vida-de-un-pack)
-9. [Probar desde la terminal](#probar-desde-la-terminal)
-10. [Estado actual y pendientes](#estado-actual-y-pendientes)
-11. [Fuentes de datos y uso de IA](#fuentes-de-datos-y-uso-de-ia)
-12. [Equipo](#equipo)
-
----
-
-## Cómo funciona
-
-Cada pack se genera con un pipeline de tres llamadas a Gemini (Vertex AI):
-
-```
-Tema + edades
-     │
-     ▼
-1. RAG + plan (rag.py)
-   Busca en el currículo el desempeño de cada edad (embeddings + similitud coseno,
-   filtrado por edad) y Gemini arma el plan de clase en JSON.
-     │
-     ▼
-2. Guion (guion.py)
-   Gemini convierte el plan en texto de radio con marcas [PAUSA Ns]
-   y frases cortas en quechua (opcional).
-     │
-     ▼
-3. Producción con function calling (produccion.py)
-   Gemini elige las funciones y el backend las ejecuta:
-     • generar_audio       → voz TTS; las pausas se vuelven silencio real (WAV / MP3)
-     • generar_imagenes    → una ilustración para colorear por bloque (en paralelo)
-     • generar_cuadernillo → PDF imprimible con ReportLab
-     │
-     ▼
-Pack en  packs/<id>/  (audio, cuadernillo.pdf, guion.txt, imagenes/, plan.json, pack.json)
-```
-
-La generación corre **en segundo plano**: `POST /api/packs` responde enseguida con el `id` y el cliente consulta el estado con `GET /api/packs/{id}` hasta que sea `listo` o `error` (suele tardar de 1 a 2 minutos).
-
-## Tecnologías
-
-| Componente | Tecnología |
+| | |
 |---|---|
-| API | Python, **FastAPI**, Uvicorn, Pydantic |
-| IA | **Gemini en Vertex AI** (`google-genai`): texto, embeddings, TTS e imágenes |
-| RAG | Embeddings `gemini-embedding-001` + similitud coseno sobre un índice local (`indice.json`) |
+| **Organización** | Capitops-PE |
+| **Eje temático** | A · Educación |
+| **Mentor / Docente** | `[completar]` |
+| **Fecha** | Noviembre 2026 |
+
+</div>
+
+<div style="page-break-after: always;"></div>
+
+## Integrantes
+
+| Código | Apellidos y nombres | Rol | GitHub |
+|---|---|---|---|
+| u20241b676 | Alvarado Millán, Boris | Documentación | borisalvaradomillanPE |
+| `[completar]` | `[completar]` | Frontend | `[completar]` |
+| `[completar]` | `[completar]` | Backend | `[completar]` |
+| `[completar]` | `[completar]` | Backend | `[completar]` |
+
+## Repositorios
+
+| Repositorio | Contenido | Enlace |
+|---|---|---|
+| `documentation-wayra-yachay-` | Documentación del proyecto | `[completar]` |
+| `frontend-wayra-yachay-` | Aplicación web | `[completar]` |
+| `backend-wayra-yachay-` | API REST con Gemini en Vertex AI | `[completar]` |
+
+> **Nota:** los nombres de los repositorios terminan en guion. Al copiar el enlace, verifica que el guion final no se pierda; si se pierde, GitHub muestra un 404.
+
+## Historial de versiones
+
+| Versión | Fecha | Autor | Cambios |
+|---|---|---|---|
+| 1.0 | 28/11/2026 | Boris Alvarado Millán | Versión inicial de la documentación |
+
+---
+
+## Índice
+
+1. [Resumen ejecutivo](#1-resumen-ejecutivo)
+2. [Problema y contexto](#2-problema-y-contexto)
+3. [Objetivos y alcance](#3-objetivos-y-alcance)
+4. [Usuarios objetivo](#4-usuarios-objetivo)
+5. [Solución propuesta](#5-solución-propuesta)
+6. [Requisitos](#6-requisitos)
+7. [Arquitectura](#7-arquitectura)
+8. [Uso de Gemini](#8-uso-de-gemini)
+9. [Pipeline RAG sobre el currículo](#9-pipeline-rag-sobre-el-currículo)
+10. [Generación del pack](#10-generación-del-pack)
+11. [Modelo de datos](#11-modelo-de-datos)
+12. [API REST](#12-api-rest)
+13. [Frontend](#13-frontend)
+14. [Fuentes de datos y licencias](#14-fuentes-de-datos-y-licencias)
+15. [Instalación y ejecución](#15-instalación-y-ejecución)
+16. [Pruebas y validación](#16-pruebas-y-validación)
+17. [Seguridad y privacidad](#17-seguridad-y-privacidad)
+18. [Consideraciones éticas](#18-consideraciones-éticas)
+19. [Riesgos](#19-riesgos)
+20. [Limitaciones y trabajo futuro](#20-limitaciones-y-trabajo-futuro)
+21. [Organización del equipo](#21-organización-del-equipo)
+22. [Glosario](#22-glosario)
+23. [Referencias](#23-referencias)
+24. [Anexos](#24-anexos)
+
+---
+
+## 1. Resumen ejecutivo
+
+**Wayra Yachay** (*"aire que enseña"*, en quechua) es una aplicación que ayuda a docentes de educación inicial en zonas rurales a preparar clases de Matemática. El docente indica un **tema** y las **edades** de sus niños (3, 4 y 5 años) y el sistema genera un **pack de clase** con:
+
+- un **guion** pedagógico con pausas y, opcionalmente, frases en quechua;
+- un **audio narrado** apto para transmitirse por radio;
+- **imágenes** de apoyo;
+- un **cuadernillo en PDF** imprimible.
+
+El contenido se ancla al *Programa Curricular de Educación Inicial* del MINEDU mediante RAG, y se produce con modelos Gemini sobre Vertex AI.
+
+El proyecto se desarrolla para el hackathon **Build with Gemini · Ingeniería UPC**, en el **eje A · Educación**.
+
+## 2. Problema y contexto
+
+- En zonas rurales es frecuente el trabajo en **aulas multigrado**, donde un solo docente atiende niños de distintas edades a la vez.
+- La preparación de material para varias edades consume mucho tiempo y suele hacerse con pocos recursos.
+- El acceso a internet y a materiales impresos es limitado, mientras que la **radio** sigue siendo un canal de alcance en estas zonas.
+- La lengua originaria (quechua) forma parte del contexto de muchos estudiantes y no siempre se refleja en los materiales.
+
+> `[Completar con cifras y citas verificadas del MINEDU / INEI. No incluir datos sin fuente.]`
+
+## 3. Objetivos y alcance
+
+### 3.1 Objetivo general
+
+Reducir el tiempo que un docente rural de educación inicial dedica a preparar clases de Matemática, entregándole material alineado al currículo oficial y listo para usar.
+
+### 3.2 Objetivos específicos
+
+1. Generar un pack de clase (guion, audio, imágenes y cuadernillo) a partir de un tema y las edades.
+2. Anclar el contenido al currículo oficial mediante recuperación de fragmentos (RAG).
+3. Producir audio con pausas reales, adecuado para radio.
+4. Ofrecer una aplicación web instalable (PWA) de uso sencillo.
+
+### 3.3 Alcance del MVP
+
+| Dentro del alcance | Fuera del alcance (por ahora) |
+|---|---|
+| Matemática, Ciclo II (3 a 5 años) | Otras áreas curriculares |
+| Generación de guion, audio, imágenes y PDF | Transmisión real a una emisora |
+| Opción de frases en quechua | Revisión lingüística automática |
+| Consulta de estado de generación | Cuentas de usuario y autenticación |
+| PWA | Modo offline completo |
+
+## 4. Usuarios objetivo
+
+| Usuario | Necesidad | Cómo lo atiende la solución |
+|---|---|---|
+| Docente de inicial rural | Preparar rápido clases para varias edades | Pack listo en aproximadamente 1 a 2 minutos |
+| Programa de radio educativa | Contenido en audio con pausas para que los niños respondan | Audio con silencios reales |
+| Familias | Reforzar lo aprendido en casa | Cuadernillo imprimible |
+
+### 4.1 Historias de usuario
+
+| ID | Historia | Criterio de aceptación |
+|---|---|---|
+| HU-01 | Como docente, quiero ver los temas disponibles para elegir uno. | Se listan los temas del catálogo. |
+| HU-02 | Como docente, quiero indicar tema y edades para generar un pack. | Se crea un pack con estado "generando". |
+| HU-03 | Como docente, quiero saber si mi pack ya está listo. | El estado cambia a "listo" o "error". |
+| HU-04 | Como docente, quiero descargar el audio, el guion y el cuadernillo. | Los archivos se descargan correctamente. |
+| HU-05 | Como docente, quiero incluir frases en quechua. | El guion las incluye cuando la opción está activa. |
+| HU-06 | Como docente, quiero dar una indicación adicional (por ejemplo, el contexto de mi aula). | La indicación influye en el guion generado. |
+
+## 5. Solución propuesta
+
+```text
+Docente ──► elige tema y edades ──► Backend
+                                       │
+        1. Recupera fragmentos del currículo (RAG)
+        2. Gemini redacta el guion con pausas
+        3. TTS genera el audio (pausas = silencio real)
+        4. Se generan imágenes
+        5. Se arma el cuadernillo PDF
+                                       │
+Docente ◄── descarga el pack ◄─────────┘
+```
+
+**Flujo de uso**
+
+1. El docente abre la aplicación y elige un tema y las edades.
+2. Envía la solicitud; el sistema responde de inmediato con un identificador y el estado "generando".
+3. La aplicación consulta el estado cada 2 a 3 segundos.
+4. Cuando el estado es "listo", el docente reproduce o descarga el audio, el guion, las imágenes y el cuadernillo.
+
+## 6. Requisitos
+
+### 6.1 Requisitos funcionales
+
+| ID | Requisito |
+|---|---|
+| RF-01 | Listar los temas disponibles. |
+| RF-02 | Crear un pack indicando tema, edades, indicación adicional y opción de quechua. |
+| RF-03 | Consultar el estado y los datos de un pack. |
+| RF-04 | Listar los packs generados. |
+| RF-05 | Descargar el audio, el guion y el cuadernillo de un pack. |
+| RF-06 | Obtener cada imagen del pack. |
+| RF-07 | Enviar el audio a radio (simulado en el MVP). |
+
+### 6.2 Requisitos no funcionales
+
+| ID | Requisito |
+|---|---|
+| RNF-01 | La generación no debe bloquear la solicitud: se procesa en segundo plano. |
+| RNF-02 | La generación completa debería tomar alrededor de 1 a 2 minutos. |
+| RNF-03 | La aplicación debe poder instalarse como PWA. |
+| RNF-04 | No se almacenan datos personales de los niños. |
+| RNF-05 | El contenido generado debe poder revisarse antes de usarse. |
+
+## 7. Arquitectura
+
+```mermaid
+flowchart LR
+    D[Docente] --> F[Frontend]
+    F -->|REST / JSON| B[Backend FastAPI]
+    B --> R[Módulo RAG]
+    R --> I[(indice.json)]
+    B --> G[Gemini en Vertex AI]
+    G --> G1[Guion]
+    G --> G2[Audio TTS]
+    G --> G3[Imágenes]
+    B --> PDF[Cuadernillo PDF]
+    B --> P[(packs / id / pack.json)]
+```
+
+### 7.1 Tecnologías
+
+| Capa | Tecnología |
+|---|---|
+| Frontend | `[completar: tecnología definida por el equipo de frontend]` |
+| Backend | Python, FastAPI, Uvicorn, Pydantic |
+| IA | Gemini mediante `google-genai` en Vertex AI |
+| Recuperación | Embeddings + similitud coseno sobre `indice.json` |
+| Audio | WAV; MP3 si `ffmpeg` está disponible |
 | PDF | ReportLab |
-| Audio | WAV (nativo) y MP3 opcional con `ffmpeg` |
-| Almacenamiento | Archivos en la carpeta `packs/` (un `pack.json` por pack) |
+| Almacenamiento | Archivos en disco: `packs/<id>/pack.json` |
 
-Modelos por defecto (proyecto de Google Cloud `ge-upc-hack-02`): `gemini-3.8-flash`, `gemini-embedding-001`, `gemini-3.8-flash-tts`, `gemini-3.1-flash-image`. Se cambian con variables de entorno (ver [Configuración](#configuración)).
+### 7.2 Módulos del backend
 
-## Estructura del proyecto
-
-```
-radioclase_mvp/
-├── app.py            # API FastAPI (endpoints)
-├── pipeline.py       # Orquesta el pack: plan → guion → producción
-├── rag.py            # Búsqueda en el currículo + generación del plan
-├── guion.py          # Plan → guion de radio con pausas y quechua
-├── produccion.py     # Function calling: audio, imágenes y cuadernillo PDF
-├── generar_pack.py   # Genera un pack desde la terminal (pruebas y demos)
-├── indexar.py        # Crea indice.json con los embeddings (una sola vez)
-├── config.py         # Proyecto, regiones y modelos; cliente de Vertex AI
-├── catalogo.json     # Catálogo de los 45 fragmentos (15 temas × 3 edades)
-├── fragmentos/       # Textos del Programa Curricular (tema01_edad3.txt, ...)
-└── requirements.txt
-```
-
-Archivos que se crean al ejecutar y **no se suben al repositorio**: `indice.json` y `packs/`.
-
-El proyecto `rag_matematica_inicial` es la versión inicial, que contiene solo el RAG (`rag.py`, `indexar.py`, `probar_rag.py`). Su lógica quedó integrada en este backend.
-
-## Requisitos
-
-- Python 3.10 o superior
-- Una cuenta de Google con acceso al proyecto de Google Cloud (Vertex AI)
-- [Google Cloud CLI](https://cloud.google.com/sdk/docs/install) (`gcloud`)
-- Opcional: `ffmpeg` para generar el audio también en MP3 (más liviano para USB o radio)
-
-## Puesta en marcha
-
-Los comandos son para **Windows PowerShell**; en Linux o macOS cambia `gcloud.cmd` por `gcloud`.
-
-```powershell
-# 1. Entrar a la carpeta del backend
-cd radioclase_mvp
-
-# 2. (Recomendado) entorno virtual
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-
-# 3. Instalar dependencias
-pip install -r requirements.txt
-
-# 4. Iniciar sesión en Google Cloud (no se usa API key)
-gcloud.cmd auth application-default login
-
-# 5. Crear el índice del RAG (una sola vez; son 45 fragmentos)
-python indexar.py
-
-# 6. Levantar la API
-python -m uvicorn app:app --reload
-```
-
-La API queda en `http://localhost:8000`. La documentación interactiva (Swagger) está en **`http://localhost:8000/docs`**.
-
-## Configuración
-
-Todo se puede cambiar con variables de entorno, sin tocar el código (valores por defecto entre paréntesis):
-
-| Variable | Descripción |
+| Módulo | Responsabilidad |
 |---|---|
-| `GOOGLE_CLOUD_PROJECT` | Proyecto de Google Cloud (`ge-upc-hack-02`) |
-| `GOOGLE_CLOUD_LOCATION` | Región principal (`global`) |
-| `GOOGLE_CLOUD_LOCATION_ALT` | Región alterna si un modelo no existe en la principal (`us-central1`) |
-| `GEMINI_MODEL` | Modelo para plan, guion y function calling (`gemini-3.8-flash`) |
-| `EMBEDDING_MODEL` | Modelo de embeddings (`gemini-embedding-001`) |
-| `EMBEDDING_LOCATION` | Región de los embeddings (`us-central1`) |
-| `TTS_MODEL` | Modelo de voz (`gemini-3.8-flash-tts`) |
-| `TTS_VOICE` | Voz TTS (`Kore`) |
-| `IMAGE_MODEL` | Modelo de imágenes (`gemini-3.1-flash-image`) |
+| `app.py` | Endpoints REST |
+| `pipeline.py` | Orquestación de la generación del pack |
+| `rag.py` | Recuperación de fragmentos del currículo |
+| `guion.py` | Construcción del guion |
+| `produccion.py` | Audio, imágenes y cuadernillo |
+| `indexar.py` | Construcción del índice de embeddings |
+| `generar_pack.py` | Generación de un pack desde la terminal |
+| `config.py` | Configuración y variables de entorno |
+| `catalogo.json` | Catálogo de temas |
+| `fragmentos/` | Fragmentos de texto del currículo |
 
-Ejemplo en PowerShell:
+## 8. Uso de Gemini
 
-```powershell
-$env:GOOGLE_CLOUD_PROJECT = "mi-proyecto"
-$env:TTS_VOICE = "Kore"
-python -m uvicorn app:app --reload
+| Tarea | Modelo | Nota |
+|---|---|---|
+| Guion y orquestación (function calling) | `gemini-3.8-flash` | Región `global` |
+| Embeddings para RAG | `gemini-embedding-001` | Región `us-central1` |
+| Voz (TTS) | `gemini-3.8-flash-tts` | Voz Kore |
+| Ilustraciones | `gemini-3.1-flash-image` | |
+
+- **Proyecto de Google Cloud:** `ge-upc-hack-02`.
+- **Function calling:** el modelo decide invocar `generar_audio`, `generar_imagenes` y `generar_cuadernillo`.
+- **Pausas:** el guion marca pausas con `[PAUSA Ns]`; el sistema las convierte en silencio real dentro del audio, para que los niños tengan tiempo de responder.
+
+## 9. Pipeline RAG sobre el currículo
+
+1. **Fragmentación:** el currículo de Matemática del Ciclo II se divide en fragmentos breves (`fragmentos/`), uno por tema y edad.
+2. **Metadatos:** cada fragmento registra su tema, la edad y si corresponde a un **desempeño oficial** (`desempeno_oficial`).
+3. **Indexación:** `indexar.py` calcula los embeddings con `gemini-embedding-001` y los guarda en `indice.json`.
+4. **Recuperación:** ante una solicitud, `rag.py` calcula el embedding de la consulta y devuelve los fragmentos más similares por similitud coseno.
+5. **Generación:** los fragmentos recuperados se incluyen en el prompt para que el guion se base en el currículo.
+
+> **Transparencia:** algunos fragmentos no corresponden a desempeños oficiales del currículo (los ejemplos de contexto rural no son oficiales). Esto queda indicado en cada fragmento.
+
+## 10. Generación del pack
+
+### 10.1 Estados
+
+| Estado | Significado |
+|---|---|
+| `generando` | El pack se está procesando |
+| `listo` | Todos los archivos están disponibles |
+| `error` | La generación falló |
+
+```mermaid
+stateDiagram-v2
+    [*] --> generando: POST /api/packs
+    generando --> listo: archivos generados
+    generando --> error: falla en la generación
+    listo --> [*]
+    error --> [*]
 ```
 
-## API REST
+### 10.2 Contenido de un pack
 
-Prefijo: `/api`. Los cuerpos y respuestas son JSON, salvo las descargas.
+| Archivo | Descripción |
+|---|---|
+| Guion | Texto con pausas y, opcionalmente, quechua |
+| Audio | Narración con silencios reales (WAV / MP3) |
+| Imágenes | Ilustraciones de apoyo |
+| Cuadernillo | PDF imprimible |
+| `pack.json` | Metadatos y estado |
+
+## 11. Modelo de datos
+
+**Solicitud de creación (`POST /api/packs`)**
+
+| Campo | Tipo | Regla | Valor por defecto |
+|---|---|---|---|
+| `tema` | texto | mínimo 3 caracteres | — |
+| `edades` | lista de enteros | valores 3, 4 y 5 | — |
+| `indicacion` | texto | opcional | `"ninguna"` |
+| `quechua` | booleano | opcional | `true` |
+
+**Respuesta inmediata**
+
+```json
+{ "id": "ejemplo-id", "estado": "generando" }
+```
+
+Cada pack se guarda en `packs/<id>/pack.json`.
+
+## 12. API REST
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| `GET` | `/api/temas` | Lista los 15 temas del currículo (`[{ "id", "tema" }]`) para sugerir en el formulario |
-| `POST` | `/api/packs` | Inicia la generación de un pack. Responde `{ "id", "estado": "generando" }` |
-| `GET` | `/api/packs` | Lista todos los packs, del más reciente al más antiguo |
-| `GET` | `/api/packs/{id}` | Estado y datos de un pack (usar para consultar el avance) |
-| `GET` | `/api/packs/{id}/audio` | Descarga el audio (`.mp3` si hay `ffmpeg`, si no `.wav`) |
-| `GET` | `/api/packs/{id}/cuadernillo` | Descarga el cuadernillo PDF |
-| `GET` | `/api/packs/{id}/guion` | Descarga el guion (texto plano UTF-8) |
-| `GET` | `/api/packs/{id}/imagenes/{n}` | Imagen número `n` del pack (empieza en 0) |
-| `POST` | `/api/packs/{id}/radio` | **Mock**: marca el pack para la radio comunitaria (no envía nada) |
+| GET | `/api/temas` | Lista de temas |
+| POST | `/api/packs` | Crea un pack |
+| GET | `/api/packs` | Lista de packs |
+| GET | `/api/packs/{id}` | Estado y datos del pack |
+| GET | `/api/packs/{id}/audio` | Audio |
+| GET | `/api/packs/{id}/cuadernillo` | Cuadernillo PDF |
+| GET | `/api/packs/{id}/guion` | Guion |
+| GET | `/api/packs/{id}/imagenes/{n}` | Imagen número n |
+| POST | `/api/packs/{id}/radio` | Envío a radio (simulado) |
 
-### Crear un pack
+**Códigos de respuesta:** `200` correcto · `400` solicitud inválida · `404` recurso no encontrado · `422` error de validación.
 
-`POST /api/packs`
+**Ejemplo de creación**
 
-```json
-{
-  "tema": "contar las ovejas que entran al corral",
-  "edades": [3, 4, 5],
-  "indicacion": "con ejemplos de la chacra",
-  "quechua": true
-}
+```bash
+curl -X POST http://localhost:8000/api/packs \
+  -H "Content-Type: application/json" \
+  -d '{"tema": "Contamos hasta 5", "edades": [3, 4, 5]}'
 ```
 
-| Campo | Tipo | Notas |
-|---|---|---|
-| `tema` | texto | Obligatorio, mínimo 3 caracteres |
-| `edades` | lista de enteros | Valores permitidos: 3, 4, 5. Por defecto `[3, 4, 5]` |
-| `indicacion` | texto | Opcional. Por defecto `"ninguna"` |
-| `quechua` | booleano | Incluir frases en quechua. Por defecto `true` |
+La documentación detallada de cada endpoint está en [Backend.md](Backend.md) `[ajustar enlace]`.
 
-Respuesta:
+## 13. Frontend
 
-```json
-{ "id": "a1b2c3d4", "estado": "generando" }
-```
+> `[Sección a completar con el equipo de frontend.]`
 
-Errores: `400` si no hay ninguna edad válida entre 3, 4 y 5; `422` si el cuerpo no cumple el formato.
-
-### Consultar un pack
-
-`GET /api/packs/{id}` devuelve el contenido de su `pack.json`. Con el pack listo:
-
-```json
-{
-  "id": "a1b2c3d4",
-  "tema": "contar las ovejas que entran al corral",
-  "edades": [3, 4, 5],
-  "estado": "listo",
-  "paso": "Listo",
-  "creado": "2026-11-28 12:00",
-  "audio": "audio.mp3",
-  "duracion_segundos": 720,
-  "cuadernillo": "cuadernillo.pdf",
-  "imagenes": [
-    { "bloque": 0, "dirigido_a": "todas las edades", "archivo": "imagenes/bloque0.png" }
-  ],
-  "fragmentos": [
-    { "edad": 3, "tema_id": 2, "tema": "Contar objetos", "desempeno": "...", "similitud": 0.82 }
-  ],
-  "segundos_generacion": 95
-}
-```
-
-Si falla, `estado` es `"error"` y el campo `error` trae el mensaje. Si el pack no existe responde `404`.
-
-## Ciclo de vida de un pack
-
-| `estado` | Significado |
+| Aspecto | Detalle |
 |---|---|
-| `generando` | En proceso. El campo `paso` indica la etapa: buscando en el currículo, escribiendo el guion, grabando el audio y dibujando las imágenes |
-| `listo` | Todos los archivos están disponibles para descargar |
-| `error` | Falló la generación; ver el campo `error` |
+| Tecnología | `[completar]` |
+| URL desplegada | `[completar]` |
+| Conexión con el backend | `[completar: URL base de la API]` |
 
-Recomendación para el cliente: consultar `GET /api/packs/{id}` cada 2 o 3 segundos hasta que `estado` deje de ser `generando`.
+**Pantallas**
 
-## Probar desde la terminal
+| Pantalla | Función |
+|---|---|
+| `[completar]` | `[completar]` |
+| `[completar]` | `[completar]` |
 
-Sin levantar la API:
+**Interacción con la API:** el frontend crea el pack con `POST /api/packs` y consulta `GET /api/packs/{id}` cada 2 a 3 segundos hasta que el estado sea `listo` o `error`.
+
+## 14. Fuentes de datos y licencias
+
+| Fuente | Uso en el proyecto | Licencia |
+|---|---|---|
+| Ministerio de Educación del Perú. *Programa Curricular de Educación Inicial* (RM N.° 281-2016-ED, modificada por RM N.° 159-2017-ED), área de Matemática, Ciclo II | Fragmentos breves para RAG | `[completar tras revisar las condiciones de uso del MINEDU]` |
+
+- Los fragmentos son extractos breves del documento oficial, con su fuente indicada.
+- Los ejemplos de contexto rural **no provienen del currículo**.
+- No se utilizan datos personales.
+
+## 15. Instalación y ejecución
+
+### 15.1 Backend
+
+**Requisitos:** Python 3.10 o superior, credenciales de Google Cloud con acceso a Vertex AI y (opcional) `ffmpeg`.
 
 ```powershell
-# Un pack con un tema propio; queda en packs/prueba-<tema>/
-python generar_pack.py "contar ovejas" 3 4 5
-
-# Los 3 packs de demostración (demo-ovejas, demo-gallina, demo-palos)
-python generar_pack.py demos
+git clone https://github.com/Capitops-PE/backend-wayra-yachay-.git
+cd backend-wayra-yachay-
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python indexar.py
+uvicorn app:app --reload
 ```
 
-## Estado actual y pendientes
+La API queda disponible en `http://localhost:8000` y su documentación interactiva en `http://localhost:8000/docs`.
 
-Este backend es un **MVP demostrable**. Lo que ya funciona es el pipeline completo (RAG, guion, audio, imágenes y cuadernillo) y la API de packs.
+### 15.2 Frontend
 
-Pendiente de trabajo:
+```powershell
+git clone https://github.com/Capitops-PE/frontend-wayra-yachay-.git
+cd frontend-wayra-yachay-
+# [completar: comandos según la tecnología del frontend]
+```
 
-- [ ] Habilitar **CORS** para el dominio del frontend (hoy se asume mismo origen)
-- [ ] Reorganizar el código en una estructura por módulos (`routers`, `services`, `schemas`)
-- [ ] Esquemas de respuesta con Pydantic y manejo de errores uniforme
-- [ ] Persistencia en base de datos (hoy cada pack es una carpeta con un `pack.json`)
-- [ ] Cola de tareas con reintentos para la generación
-- [ ] Envío real a la radio comunitaria (hoy es un mock)
-- [ ] Pruebas automáticas con Gemini simulado
-- [ ] `Dockerfile` y despliegue (por ejemplo, Cloud Run)
+## 16. Pruebas y validación
 
-Limitaciones conocidas:
+| Prueba | Cómo se realiza | Resultado esperado |
+|---|---|---|
+| Listar temas | `GET /api/temas` | `200` con la lista |
+| Crear pack válido | `POST /api/packs` con tema y edades | `200` con `id` y `estado: generando` |
+| Tema muy corto | `POST /api/packs` con tema de menos de 3 caracteres | `422` |
+| Pack inexistente | `GET /api/packs/{id}` con un id que no existe | `404` |
+| Pack terminado | Consultar hasta `listo` y descargar archivos | `200` con el archivo |
 
-- Las frases en quechua las lee una voz en español; un hablante nativo debería revisar el texto.
-- 8 de los 45 fragmentos del catálogo no tienen desempeño oficial del currículo para esa edad (están marcados con `desempeno_oficial: false` en `catalogo.json`).
+> `[Agregar capturas o resultados reales de las pruebas ejecutadas.]`
 
-## Fuentes de datos y uso de IA
+## 17. Seguridad y privacidad
 
-**Datos del currículo.** El proyecto no usa los datasets del catálogo de la hackatón; trabaja con 45 fragmentos (15 temas × 3 edades) preparados a partir de:
+- No se almacenan datos personales de los niños.
+- Las credenciales de Google Cloud se configuran por variables de entorno y **no se suben al repositorio**.
+- Los packs se guardan localmente en el servidor.
+- Pendiente para producción: configuración de CORS, autenticación y límites de uso de la API.
 
-> Ministerio de Educación del Perú. *Programa Curricular de Educación Inicial* (RM N.° 281-2016-ED, modificado por RM N.° 159-2017-ED), área de Matemática, Ciclo II.
+## 18. Consideraciones éticas
 
-- Cada fragmento indica el desempeño esperado por edad. Los marcados con `desempeno_oficial: false` en `catalogo.json` **no** tienen desempeño oficial del currículo para esa edad.
-- Los ejemplos de contexto rural que acompañan a cada fragmento (por ejemplo, "mazorcas en dos canastas") **no son oficiales** (así lo indica cada fragmento) y no provienen del currículo.
-- Cada fragmento es un extracto breve organizado por tema y edad, no el documento completo.
-- Licencia y condiciones de uso del documento original: `[completar tras revisar las condiciones de uso del MINEDU]`.
+- El contenido generado por IA **debe ser revisado por un docente** antes de usarse, en especial las frases en quechua.
+- Se distingue lo que proviene del currículo oficial de lo que fue agregado por el equipo.
+- Se citan las fuentes de datos y sus licencias.
+- La herramienta apoya al docente; no lo reemplaza.
 
-**Uso de IA generativa.** Los planes de clase, guiones, audios e imágenes de cada pack los genera Gemini (Vertex AI). Son material de apoyo para el docente y deben ser revisados por una persona antes de usarse en el aula, en especial las frases en quechua, que la voz sintética lee con pronunciación del español.
+## 19. Riesgos
 
-**Datos personales.** El sistema no solicita ni guarda datos de los niños. Solo se guarda el tema, las edades y la indicación que escribe el docente.
+| Riesgo | Impacto | Mitigación |
+|---|---|---|
+| Errores en el quechua generado | Alto | Revisión por un hablante o docente antes de usarlo |
+| Contenido que no se ajuste al currículo | Medio | RAG sobre fragmentos oficiales y marca de `desempeno_oficial` |
+| Demora o falla en la generación | Medio | Estado `error` y reintento por el usuario |
+| Dependencia de servicios de Google Cloud | Medio | Configuración por variables de entorno |
+| Poca conectividad en el aula | Medio | PWA; modo offline como trabajo futuro |
 
-## Equipo
+## 20. Limitaciones y trabajo futuro
 
-Proyecto de la organización **Capitops-PE**.
+**Limitaciones actuales**
 
-| Rol | Integrante |
+- Cobertura limitada a Matemática del Ciclo II.
+- Algunos fragmentos no corresponden a desempeños oficiales.
+- El envío a radio es simulado.
+- Sin autenticación ni despliegue público.
+
+**Trabajo futuro**
+
+- Integración real con emisoras.
+- Modo offline.
+- Validación con docentes rurales.
+- Más áreas curriculares y más variantes de quechua.
+- Despliegue en la nube.
+
+## 21. Organización del equipo
+
+| Área | Responsable | Entregables |
+|---|---|---|
+| Documentación | Boris Alvarado Millán | Esta documentación y su repositorio |
+| Frontend | `[completar]` | Aplicación web |
+| Backend | `[completar]` | API, RAG y generación del pack |
+
+## 22. Glosario
+
+| Término | Significado |
 |---|---|
-| Backend | _completar_ |
-| Frontend | _completar_ |
+| RAG | Generación aumentada por recuperación: el modelo usa fragmentos recuperados como contexto |
+| Embedding | Vector numérico que representa el significado de un texto |
+| TTS | Conversión de texto a voz |
+| Function calling | Capacidad del modelo de invocar funciones definidas por el sistema |
+| PWA | Aplicación web instalable que funciona como una app |
+| Multigrado | Aula donde un docente atiende a niños de distintas edades |
+| Pack | Conjunto de guion, audio, imágenes y cuadernillo generado para una clase |
 
-## Licencia
+## 23. Referencias
 
-_Completar según lo que defina el equipo._
+- Ministerio de Educación del Perú. *Programa Curricular de Educación Inicial*. RM N.° 281-2016-ED, modificada por RM N.° 159-2017-ED.
+- Google Cloud. *Documentación de Vertex AI y Gemini*. `[agregar URL]`
+- FastAPI. *Documentación oficial*. `[agregar URL]`
+- Catálogo de datasets del hackathon Build with Gemini · Ingeniería UPC.
+
+## 24. Anexos
+
+### Anexo A. Capturas del frontend
+
+<img src="assets/img/captura-inicio.png" alt="Pantalla de inicio" width="600">
+
+*Figura 1. Pantalla de inicio.* `[subir captura]`
+
+<img src="assets/img/captura-pack.png" alt="Pack generado" width="600">
+
+*Figura 2. Pack generado.* `[subir captura]`
+
+### Anexo B. Capturas de la API (Swagger)
+
+<img src="assets/img/captura-swagger.png" alt="Documentación interactiva de la API" width="600">
+
+*Figura 3. Documentación interactiva de la API.* `[subir captura]`
+
+### Anexo C. Evidencias de reuniones y trabajo en equipo
+
+<img src="assets/img/evidencia-reunion.png" alt="Evidencia de reunión" width="600">
+
+*Figura 4. Reunión de equipo.* `[subir captura]`
+
+### Anexo D. Documentación del backend
+
+Ver [Backend.md](Backend.md).

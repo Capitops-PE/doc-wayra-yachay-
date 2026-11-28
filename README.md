@@ -394,7 +394,7 @@ cd frontend-wayra-yachay-
 | Pack inexistente | `GET /api/packs/{id}` con un id que no existe | `404` |
 | Pack terminado | Consultar hasta `listo` y descargar archivos | `200` con el archivo |
 
-> `[Agregar capturas o resultados reales de las pruebas ejecutadas.]`
+
 
 ## 17. Seguridad y privacidad
 
@@ -464,30 +464,4 @@ cd frontend-wayra-yachay-
 - FastAPI. *Documentación oficial*. `[agregar URL]`
 - Catálogo de datasets del hackathon Build with Gemini · Ingeniería UPC.
 
-## 24. Anexos
 
-### Anexo A. Capturas del frontend
-
-<img src="assets/img/captura-inicio.png" alt="Pantalla de inicio" width="600">
-
-*Figura 1. Pantalla de inicio.* `[subir captura]`
-
-<img src="assets/img/captura-pack.png" alt="Pack generado" width="600">
-
-*Figura 2. Pack generado.* `[subir captura]`
-
-### Anexo B. Capturas de la API (Swagger)
-
-<img src="assets/img/captura-swagger.png" alt="Documentación interactiva de la API" width="600">
-
-*Figura 3. Documentación interactiva de la API.* `[subir captura]`
-
-### Anexo C. Evidencias de reuniones y trabajo en equipo
-
-<img src="assets/img/evidencia-reunion.png" alt="Evidencia de reunión" width="600">
-
-*Figura 4. Reunión de equipo.* `[subir captura]`
-
-### Anexo D. Documentación del backend
-
-Ver [Backend.md](Backend.md).

@@ -27,12 +27,12 @@
 
 ## Integrantes
 
-| Código | Apellidos y nombres | Rol | GitHub |
+| Código | Apellidos y nombres | GitHub |
 |---|---|---|---|
-| u20241b676 | Alvarado Millán, Boris | Documentación | borisalvaradomillanPE |
-| `[completar]` | `[completar]` | Frontend | `[completar]` |
-| `[completar]` | `[completar]` | Backend | `[completar]` |
-| `[completar]` | `[completar]` | Backend | `[completar]` |
+| U20241B676 | Alvarado Millán, Boris | borisalvaradomillanPE |
+| U20241A995 | Ivonne Beatriz Ibañez Torres | MarlonLasarte |
+| U20241D958 | Kevin Edu Lopez Montalvo | lopescamos |
+| U202014902 | Yael Sarai Ojeda Rojas | ysxrx |
 
 ## Repositorios
 

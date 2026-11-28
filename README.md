@@ -15,7 +15,7 @@
 <br>
 
 | **Organización** | Capitops-PE |
-| ... | ... |
+|---|---|
 | **Eje temático** | A · Educación |
 | **Fecha** | Noviembre 2026 |
 
